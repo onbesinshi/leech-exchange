@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Биржа медпиявок - Главная</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <div class="logo">🩸 <span>LeechExchange</span> | Медицинские пиявки</div>
+    <div class="nav-links">
+        <a href="/">Главная</a>
+        <a href="/cart.html" class="cart-btn">🛒 Корзина (<span id="cartCount">0</span>)</a>
+        <div id="authButtons">
+            <a href="/login.html">Вход</a>
+            <a href="/register.html">Регистрация</a>
+        </div>
+        <div id="userPanel" style="display: none;" class="user-info">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="logout-btn">Выйти</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="catalog-title">📦 Каталог медицинских пиявок</h1>
+    <div class="products-grid" id="productsGrid"></div>
+</div>
+
+<footer>
+    🌿 Бизнес-биржа медицинских пиявок — учебный проект
+</footer>
+
+<script>
+    // ========== КОРЗИНА ==========
+    async function getCartCount() {
+        const token = localStorage.getItem('token');
+        if (!token) return 0;
+        
+        try {
+            const response = await fetch('/api/cart', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const cart = await response.json();
+            return cart.reduce((sum, item) => sum + item.quantity, 0);
+        } catch (error) {
+            return 0;
+        }
+    }
+
+    async function updateCartBadge() {
+        const count = await getCartCount();
+        const badge = document.getElementById('cartCount');
+        if (badge) badge.innerText = count;
+    }
+
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-msg';
+        toast.innerText = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    }
+
+    // ========== ОТРИСОВКА ТОВАРОВ ==========
+    async function renderCatalog() {
+        const container = document.getElementById('productsGrid');
+        if (!container) return;
+        
+        try {
+            const response = await fetch('/api/products');
+            const products = await response.json();
+            
+            container.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="product-img">${p.icon || '🩸'}</div>
+                    <div class="product-info">
+                        <div class="product-title">${p.name}</div>
+                        <div class="product-desc">${p.description || 'Медицинская пиявка'}</div>
+                        <div class="price">${p.price} ₽ / шт</div>
+                        <button class="add-to-cart" data-id="${p.id}">➕ Добавить в корзину</button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.add-to-cart').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = parseInt(btn.dataset.id);
+                    const token = localStorage.getItem('token');
+                    
+                    if (!token) {
+                        showToast('⚠️ Войдите в систему');
+                        setTimeout(() => window.location.href = '/login.html', 1000);
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('/api/cart/add', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({ product_id: id, quantity: 1 })
+                        });
+                        
+                        if (response.ok) {
+                            showToast('✅ Товар добавлен в корзину');
+                            updateCartBadge();
+                        } else {
+                            showToast('❌ Ошибка при добавлении');
+                        }
+                    } catch (error) {
+                        showToast('❌ Ошибка соединения');
+                    }
+                });
+            });
+        } catch (error) {
+            container.innerHTML = '<div style="text-align:center;padding:2rem;">❌ Ошибка загрузки товаров</div>';
+        }
+    }
+
+    // ========== АВТОРИЗАЦИЯ ==========
+    function updateAuthUI() {
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const authButtons = document.getElementById('authButtons');
+        const userPanel = document.getElementById('userPanel');
+        const userNameSpan = document.getElementById('userName');
+        
+        if (token && user.name) {
+            authButtons.style.display = 'none';
+            userPanel.style.display = 'flex';
+            userNameSpan.innerText = `👤 ${user.name}`;
+        } else {
+            authButtons.style.display = 'flex';
+            userPanel.style.display = 'none';
+        }
+    }
+
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/';
+    });
+
+    renderCatalog();
+    updateCartBadge();
+    updateAuthUI();
+</script>
+</body>
+</html>

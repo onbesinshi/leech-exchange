@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-card">
+        <h2>📝 Регистрация</h2>
+        <input type="text" id="name" placeholder="Имя *">
+        <input type="email" id="email" placeholder="Email *">
+        <input type="password" id="password" placeholder="Пароль *">
+        <input type="text" id="phone" placeholder="Телефон">
+        <input type="text" id="address" placeholder="Адрес">
+        <button onclick="register()">Зарегистрироваться</button>
+        <div id="message"></div>
+        <p>Уже есть аккаунт? <a href="/login.html">Войти</a></p>
+    </div>
+</div>
+
+<script>
+    async function register() {
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const phone = document.getElementById('phone').value;
+        const address = document.getElementById('address').value;
+        const msgDiv = document.getElementById('message');
+        
+        if (!name || !email || !password) {
+            msgDiv.style.color = 'red';
+            msgDiv.innerText = 'Заполните обязательные поля';
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password, phone, address })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                msgDiv.style.color = 'green';
+                msgDiv.innerText = '✅ Регистрация успешна! Перенаправление...';
+                setTimeout(() => {
+                    window.location.href = '/login.html';
+                }, 1500);
+            } else {
+                msgDiv.style.color = 'red';
+                msgDiv.innerText = data.error || 'Ошибка регистрации';
+            }
+        } catch (error) {
+            msgDiv.style.color = 'red';
+            msgDiv.innerText = 'Ошибка: ' + error.message;
+        }
+    }
+</script>
+</body>
+</html>

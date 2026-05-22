@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-card">
+        <h2>🔐 Вход</h2>
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="password" placeholder="Пароль">
+        <button onclick="login()">Войти</button>
+        <div id="errorMsg" class="error"></div>
+        <p>Нет аккаунта? <a href="/register.html">Регистрация</a></p>
+    </div>
+</div>
+
+<script>
+    async function login() {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const errorDiv = document.getElementById('errorMsg');
+        
+        if (!email || !password) {
+            errorDiv.innerText = 'Заполните все поля';
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = '/';
+            } else {
+                errorDiv.innerText = data.error || 'Ошибка входа';
+            }
+        } catch (error) {
+            errorDiv.innerText = 'Ошибка: ' + error.message;
+        }
+    }
+</script>
+</body>
+</html>

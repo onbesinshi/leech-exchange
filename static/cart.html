@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корзина - Биржа медпиявок</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="navbar">
+    <div class="logo">🩸 <span>LeechExchange</span> | Медицинские пиявки</div>
+    <div class="nav-links">
+        <a href="/">Главная</a>
+        <a href="/cart.html" class="cart-btn">🛒 Корзина (<span id="cartCount">0</span>)</a>
+        <div id="authButtons">
+            <a href="/login.html">Вход</a>
+            <a href="/register.html">Регистрация</a>
+        </div>
+        <div id="userPanel" style="display: none;" class="user-info">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="logout-btn">Выйти</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="catalog-title">🛒 Моя корзина</h1>
+    <div id="cartContainer"></div>
+</div>
+
+<footer>
+    🌿 Бизнес-биржа медицинских пиявок — учебный проект
+</footer>
+
+<script src="/script.js"></script>
+<script>
+    async function loadCart() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login.html';
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/cart', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const items = await response.json();
+            
+            const container = document.getElementById('cartContainer');
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="empty-cart">🪱 Корзина пуста<br><br><a href="/" style="color: #1b5e20;">→ Перейти в каталог ←</a></div>';
+                return;
+            }
+            
+            let total = 0;
+            let html = '<div class="cart-items">';
+            
+            items.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                html += `
+                    <div class="cart-item">
+                        <div style="font-size: 2rem;">${item.icon || '🩸'}</div>
+                        <div><strong>${item.name}</strong></div>
+                        <div>${item.price} ₽</div>
+                        <div>${item.quantity} шт</div>
+                        <div><strong>${itemTotal} ₽</strong></div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            html += `<div class="cart-total">Итого: ${total} ₽</div>`;
+            container.innerHTML = html;
+        } catch (error) {
+            document.getElementById('cartContainer').innerHTML = '<div class="empty-cart">❌ Ошибка загрузки корзины</div>';
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof updateAuthUI === 'function') updateAuthUI();
+        if (typeof updateCartBadge === 'function') updateCartBadge();
+        loadCart();
+    });
+    
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/';
+    });
+</script>
+</body>
+</html>
